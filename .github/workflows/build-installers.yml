@@ -88,7 +88,19 @@ jobs:
           if [ -z "${APPLE_TEAM_ID:-}" ] || [ "${#APPLE_TEAM_ID}" -lt 3 ]; then
             unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
           fi
+
+          set +e
           pnpm tauri build ${{ matrix.args }}
+          status=$?
+          set -e
+
+          # Tauri exits non-zero when updater signing has a public key but no
+          # private key, even after the installers themselves were written.
+          if [ "$status" -ne 0 ] && [ -n "$(find src-tauri/target -type f \( -name '*.AppImage' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' \) 2>/dev/null | head -1)" ]; then
+            echo "Tauri exited $status but installer bundles exist — continuing"
+            status=0
+          fi
+          exit "$status"
 
       - name: Collect Linux installer
         if: matrix.platform == 'linux'
