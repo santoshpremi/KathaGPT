@@ -58,7 +58,12 @@ node_modules/.vite/
 .vite/
 .turbo/
 .cache/
+.fastembed_cache/
+**/.fastembed_cache/
 *.tsbuildinfo
+
+# Local scratch
+/image.png
 
 # Logs & debug
 *.log
