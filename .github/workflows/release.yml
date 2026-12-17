@@ -87,20 +87,60 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          set -euo pipefail
+          # Empty Apple secrets still get exported as "" and make Tauri attempt
+          # notarization ("Team ID must be at least 3 characters").
+          if [ -z "${APPLE_TEAM_ID:-}" ] || [ "${#APPLE_TEAM_ID}" -lt 3 ]; then
+            unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            echo "Skipping Apple notarization (no valid APPLE_TEAM_ID)"
+          fi
+
           set +e
           pnpm tauri build ${{ matrix.args }}
           status=$?
-          if [ $status -ne 0 ] && [ -d "src-tauri/target/release/bundle" ]; then
-            echo "Tauri exited $status but bundle directory exists — continuing (likely updater signing)"
+          set -e
+
+          bundle_dirs=()
+          if [ -n "${{ matrix.rust_target }}" ]; then
+            bundle_dirs+=("src-tauri/target/${{ matrix.rust_target }}/release/bundle")
+          fi
+          bundle_dirs+=("src-tauri/target/release/bundle")
+
+          has_bundle=0
+          for dir in "${bundle_dirs[@]}"; do
+            if [ -d "$dir" ] && [ -n "$(find "$dir" -type f 2>/dev/null | head -1)" ]; then
+              has_bundle=1
+              break
+            fi
+          done
+
+          if [ "$status" -ne 0 ] && [ "$has_bundle" -eq 1 ]; then
+            echo "Tauri exited $status but bundle artifacts exist — continuing"
             status=0
           fi
-          exit $status
+          exit "$status"
+
+      - name: Stage bundle artifacts
+        if: success() || failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p staged-bundle
+          for dir in \
+            "src-tauri/target/${{ matrix.rust_target }}/release/bundle" \
+            "src-tauri/target/release/bundle"
+          do
+            if [ -d "$dir" ]; then
+              cp -R "$dir"/. staged-bundle/ || true
+            fi
+          done
+          find staged-bundle -type f | head -40 || true
 
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with:
-          name: bundle-${{ matrix.platform }}-${{ matrix.args }}
-          path: src-tauri/target/release/bundle/
+          name: bundle-${{ matrix.platform }}-${{ matrix.rust_target || 'native' }}
+          path: staged-bundle/
           if-no-files-found: ignore
 
   create-release:
@@ -108,6 +148,8 @@ jobs:
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
