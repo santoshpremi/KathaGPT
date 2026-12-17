@@ -95,6 +95,22 @@ jobs:
             echo "Skipping Apple notarization (no valid APPLE_TEAM_ID)"
           fi
 
+          # Tauri caches the x86_64 AppRun launcher as mode 0770. linuxdeploy then
+          # stores it as AppRun.wrapped, which other users cannot execute. The
+          # AppImage catalog runs the app as an unprivileged user and fails with
+          # "Permission denied". Seed the cache with a world-executable launcher.
+          if [ "$(uname -s)" = "Linux" ]; then
+            arch="$(uname -m)"
+            cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/tauri"
+            mkdir -p "$cache_dir"
+            if [ ! -s "$cache_dir/AppRun-$arch" ]; then
+              curl -fsSL -o "$cache_dir/AppRun-$arch" \
+                "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-$arch"
+            fi
+            chmod 755 "$cache_dir/AppRun-$arch"
+            echo "Seeded $cache_dir/AppRun-$arch as $(stat -c '%a' "$cache_dir/AppRun-$arch")"
+          fi
+
           set +e
           pnpm tauri build ${{ matrix.args }}
           status=$?

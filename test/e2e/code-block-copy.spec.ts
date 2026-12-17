@@ -55,17 +55,14 @@ test("code block copy button copies raw code on hover", async ({
     timeout: 15_000,
   });
 
-  // Highlight.js can re-render the block once — click via DOM to avoid detach races.
-  await page.waitForFunction(() => {
-    const code = document.querySelector("pre code");
-    return code?.textContent?.includes("console.log");
+  await expect(page.locator("pre code")).toContainText("console.log", {
+    timeout: 15_000,
   });
 
-  await page.evaluate(() => {
-    document
-      .querySelector<HTMLButtonElement>('[data-testid="code-block-copy-button"]')
-      ?.click();
-  });
+  // A real click is a user gesture, which Chromium requires before a clipboard write.
+  // element.click() from page.evaluate is not, so the copy never succeeds.
+  const copyButton = page.getByTestId("code-block-copy-button");
+  await copyButton.click({ force: true });
 
   await expect(page.getByTestId("code-block-copy-button")).toHaveAttribute(
     "aria-label",

@@ -6,10 +6,11 @@ test("deleting active chat does not show NOT_FOUND error toast", async ({
   request,
 }) => {
   const chatId = `chat_delete_${Date.now()}`;
+  const chatName = `Delete me E2E ${chatId}`;
   await createChatWithMessage(request, {
     id: chatId,
-    name: "Delete me E2E",
-    content: "Delete me E2E",
+    name: chatName,
+    content: chatName,
   });
 
   const trpcToasts: string[] = [];
@@ -27,13 +28,20 @@ test("deleting active chat does not show NOT_FOUND error toast", async ({
   const chatRow = page
     .locator("#sidebar")
     .locator("li")
-    .filter({ hasText: "Delete me E2E" });
+    .filter({ hasText: chatName });
   await expect(chatRow).toBeVisible({ timeout: 15_000 });
-  await chatRow.hover();
-  const menuButton = chatRow.locator("button").last();
-  await menuButton.click({ force: true });
-  await page.getByRole("menuitem", { name: /delete/i }).click();
-  await page.getByRole("button", { name: /sure|confirm|delete/i }).click();
+
+  const deleteItem = page.getByRole("menuitem", { name: /delete/i });
+  const confirm = page.getByRole("button", { name: /sure|confirm|delete/i });
+  // The menu item can be replaced while Playwright waits for it to be stable.
+  await expect(async () => {
+    if (await confirm.isVisible()) return;
+    await chatRow.hover();
+    await chatRow.locator("button").last().click({ force: true });
+    await deleteItem.dispatchEvent("click");
+    await expect(confirm).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await confirm.click();
 
   await expect(page.getByText("Chat deleted")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("body")).not.toContainText(
