@@ -8,9 +8,8 @@ pub mod sources;
 
 pub use embed_hash::EMBED_DIM;
 pub use embedder::{
-    active_embedder_version, cosine_similarity, embed_passages_sync, embed_query_sync,
-    embedding_from_bytes, embedding_to_bytes, EMBEDDER_VERSION,
-    FASTEMBED_VERSION, HASH_EMBEDDER_VERSION,
+    active_embedder_version, embedding_from_bytes, embedding_to_bytes, FASTEMBED_VERSION,
+    HASH_EMBEDDER_VERSION,
 };
 
 #[cfg(test)]

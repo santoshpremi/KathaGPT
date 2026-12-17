@@ -40,6 +40,7 @@ pub async fn ensure_seed(pool: &SqlitePool) -> anyhow::Result<()> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn row_to_workflow(
     id: String,
     name: String,
@@ -211,6 +212,29 @@ pub async fn list_favorites(pool: &SqlitePool) -> anyhow::Result<Vec<String>> {
     Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
+pub async fn toggle_favorite(pool: &SqlitePool, workflow_id: &str) -> anyhow::Result<bool> {
+    let exists: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM workflow_favorites WHERE workflow_id = ?",
+    )
+    .bind(workflow_id)
+    .fetch_optional(pool)
+    .await?;
+
+    if exists.is_some() {
+        sqlx::query("DELETE FROM workflow_favorites WHERE workflow_id = ?")
+            .bind(workflow_id)
+            .execute(pool)
+            .await?;
+        Ok(false)
+    } else {
+        sqlx::query("INSERT INTO workflow_favorites (workflow_id) VALUES (?)")
+            .bind(workflow_id)
+            .execute(pool)
+            .await?;
+        Ok(true)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,28 +265,5 @@ mod tests {
         ensure_seed(&pool).await.unwrap();
         let all = list_all(&pool).await.unwrap();
         assert!(all.iter().any(|w| w.id == "demo"));
-    }
-}
-
-pub async fn toggle_favorite(pool: &SqlitePool, workflow_id: &str) -> anyhow::Result<bool> {
-    let exists: Option<(i64,)> = sqlx::query_as(
-        "SELECT 1 FROM workflow_favorites WHERE workflow_id = ?",
-    )
-    .bind(workflow_id)
-    .fetch_optional(pool)
-    .await?;
-
-    if exists.is_some() {
-        sqlx::query("DELETE FROM workflow_favorites WHERE workflow_id = ?")
-            .bind(workflow_id)
-            .execute(pool)
-            .await?;
-        Ok(false)
-    } else {
-        sqlx::query("INSERT INTO workflow_favorites (workflow_id) VALUES (?)")
-            .bind(workflow_id)
-            .execute(pool)
-            .await?;
-        Ok(true)
     }
 }

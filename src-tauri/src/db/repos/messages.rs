@@ -131,7 +131,7 @@ pub async fn list_for_chat_with_id(
 }
 
 fn derive_chat_title(content: &str) -> String {
-    let trimmed = content.trim().split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = content.split_whitespace().collect::<Vec<_>>().join(" ");
     if trimmed.chars().count() <= 48 {
         trimmed
     } else {

@@ -1,6 +1,5 @@
 /// Curated list of models available for one-click download from HuggingFace.
 /// Each entry has a direct download URL, expected file size, and metadata.
-
 pub struct CatalogEntry {
     pub name: &'static str,
     pub display_name: &'static str,

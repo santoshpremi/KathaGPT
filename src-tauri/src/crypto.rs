@@ -53,6 +53,7 @@ fn master_key_bytes() -> anyhow::Result<[u8; 32]> {
     try_keyring_key().or_else(|_| file_fallback_key())
 }
 
+#[allow(dead_code)]
 pub fn encrypt(plaintext: &str) -> anyhow::Result<String> {
     let key = master_key_bytes()?;
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|e| anyhow!("{e}"))?;
@@ -84,13 +85,14 @@ pub fn decrypt(encoded: &str) -> anyhow::Result<String> {
 
 /// Legacy plaintext keys (pre-encryption) pass through unchanged.
 pub fn decrypt_key(stored: &str) -> anyhow::Result<String> {
-    if stored.starts_with("enc:") {
-        decrypt(&stored[4..])
+    if let Some(rest) = stored.strip_prefix("enc:") {
+        decrypt(rest)
     } else {
         Ok(stored.to_string())
     }
 }
 
+#[allow(dead_code)]
 pub fn encrypt_key(plaintext: &str) -> anyhow::Result<String> {
     Ok(format!("enc:{}", encrypt(plaintext)?))
 }

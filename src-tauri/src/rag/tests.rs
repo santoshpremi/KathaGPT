@@ -79,7 +79,7 @@ mod integration {
         let results = search::retrieve(
             &pool,
             "What is the Aurora project budget?",
-            &vec![doc_id.into()],
+            &[doc_id.into()],
             3,
         )
         .await

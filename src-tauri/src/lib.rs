@@ -1,3 +1,5 @@
+#![allow(clippy::type_complexity, clippy::too_many_arguments)]
+
 mod api;
 mod crypto;
 mod document_text;
@@ -18,7 +20,6 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{TrayIconBuilder, TrayIconEvent},
-    Manager,
 };
 use tracing::info;
 use tracing_subscriber::EnvFilter;

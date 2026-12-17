@@ -10,6 +10,7 @@ pub const FASTEMBED_VERSION: &str = "fastembed-all-MiniLM-L6-v2";
 pub const HASH_EMBEDDER_VERSION: &str = "hash_v1";
 
 /// Legacy alias — prefer `active_embedder_version()` for runtime reporting.
+#[allow(dead_code)]
 pub const EMBEDDER_VERSION: &str = FASTEMBED_VERSION;
 
 pub fn active_embedder_version() -> &'static str {

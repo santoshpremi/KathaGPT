@@ -149,7 +149,7 @@ where
         if let Some(bin_dir) = dest.parent() {
             if let Ok(entries) = std::fs::read_dir(bin_dir) {
                 for entry in entries.flatten() {
-                    if let Ok(mut perms) = entry.metadata().and_then(|m| Ok(m.permissions())) {
+                    if let Ok(mut perms) = entry.metadata().map(|m| m.permissions()) {
                         perms.set_mode(0o755);
                         let _ = std::fs::set_permissions(entry.path(), perms);
                     }

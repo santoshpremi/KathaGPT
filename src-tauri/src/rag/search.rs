@@ -12,6 +12,7 @@ const CANDIDATE_MULTIPLIER: usize = 4;
 
 #[derive(Debug, Clone)]
 pub struct RetrievedChunk {
+    #[allow(dead_code)]
     pub chunk_id: String,
     pub document_id: String,
     pub file_name: String,
